@@ -1,0 +1,32 @@
+# docker compose up --build
+# API: http://localhost:5080 · Dashboard: run `npm run dev` in web/ (http://localhost:5173)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventory
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=inventory;Username=inventory;Password=inventory
+      # Change this for anything beyond local development.
+      Jwt__Key: local-docker-signing-key-change-me-0123456789
+    ports:
+      - "5080:8080"
+
+volumes:
+  pgdata:
